@@ -280,6 +280,71 @@ std::string		WtoMB(const std::wstring& str, CharactorSet cs)
 	}
 }
 
+const char* const	UNICODE_ESCAPE_HEAD = "?unicode!escape[";
+
+// p が ?unicode!escape[数値] なら値を cp に入れて、表記の長さを返す。違えば 0 を返す。
+// 数値は 0x で始まれば16進数、そうでなければ10進数（SSP と同じ）。
+static size_t	parse_unicode_escape(const wchar_t* p, unsigned long& cp)
+{
+	const wchar_t* const start = p;
+	for ( const char* h = UNICODE_ESCAPE_HEAD ; *h != '\0' ; ++h, ++p ) {
+		if ( *p != (wchar_t)*h ) { return 0; }
+	}
+	unsigned long base = 10;
+	if ( p[0] == L'0' && p[1] == L'x' ) {
+		base = 16;
+		p += 2;
+	}
+	const wchar_t* const digits = p;
+	cp = 0;
+	for ( ; *p != L']' ; ++p ) {
+		unsigned long d;
+		if ( *p >= L'0' && *p <= L'9' ) { d = *p - L'0'; }
+		else if ( base == 16 && *p >= L'A' && *p <= L'F' ) { d = *p - L'A' + 10; }
+		else if ( base == 16 && *p >= L'a' && *p <= L'f' ) { d = *p - L'a' + 10; }
+		else { return 0; }
+		cp = cp * base + d;
+		if ( cp > 0x10FFFF ) { return 0; }
+	}
+	if ( p == digits ) { return 0; }
+	return p + 1 - start;
+}
+
+std::wstring	DecodeUnicodeEscape(const std::wstring& str)
+{
+	std::wstring o;
+	o.reserve(str.size());
+	const wchar_t* p = str.c_str();
+	const wchar_t* const e = p + str.size();
+	while ( p < e ) {
+		unsigned long cp;
+		size_t n = (*p == L'?') ? parse_unicode_escape(p, cp) : 0;
+		if ( n != 0 && cp >= 0xD800 && cp <= 0xDBFF ) {
+			// SSP はサロゲートペアを2つに分けて書くので、続きと合わせて1文字にする
+			unsigned long low;
+			const size_t n2 = parse_unicode_escape(p + n, low);
+			if ( n2 != 0 && low >= 0xDC00 && low <= 0xDFFF ) {
+				cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+				n += n2;
+			}
+		}
+		if ( n == 0 || cp < 0x80 || (cp >= 0xD800 && cp <= 0xDFFF) ) {
+			o += *p++;
+			continue;
+		}
+		if ( sizeof(wchar_t) == 2 && cp >= 0x10000 ) {
+			cp -= 0x10000;
+			o += (wchar_t)(0xD800 + (cp >> 10));
+			o += (wchar_t)(0xDC00 + (cp & 0x3FF));
+		}
+		else {
+			o += (wchar_t)cp;
+		}
+		p += n;
+	}
+	return o;
+}
+
 static bool	charset_name_equal(const std::wstring& name, const char* candidate)
 {
 	// 大文字小文字、'-' と '_' の有無を無視して比較する

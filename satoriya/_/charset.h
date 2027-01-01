@@ -34,6 +34,12 @@ std::string		WtoACP(const std::wstring& str);
 std::wstring	MBtoW(const std::string& str, CharactorSet cs);
 std::string		WtoMB(const std::wstring& str, CharactorSet cs);
 
+// SSP は、相手の文字コード（Shift_JIS）に無い文字を ?unicode!escape[0x4EB2] という表記に置き換えて渡す。
+// ACP版ではこの表記のまま辞書に書かれたりセーブデータに残ったりするので、元の文字に戻す。
+// ASCII の範囲・Unicode の範囲外・対になっていないサロゲート・書式の誤りは、そのまま残す。
+std::wstring	DecodeUnicodeEscape(const std::wstring& str);
+extern const char* const	UNICODE_ESCAPE_HEAD;	// "?unicode!escape["
+
 // Charset ヘッダ等の名前との変換。知らない名前は CS_NULL を返す。
 CharactorSet	CharsetFromName(const std::wstring& name);
 const wchar_t*	CharsetName(CharactorSet cs);

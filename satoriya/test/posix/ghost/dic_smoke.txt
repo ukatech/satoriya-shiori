@@ -24,3 +24,9 @@
 
 ＊OnMultiGet
 ：mv is （mv）
+
+＊OnUnicodeEscape
+：相?unicode!escape[0x4EB2]模?unicode!escape[0xD83D]?unicode!escape[0xDE00]
+
+＊OnUnicodeEscapeKeep
+：?unicode!escape[0x41]?unicode!escape[0xD83D]?unicode!escape[zz]

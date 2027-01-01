@@ -188,6 +188,8 @@ int main(int argc, char **argv)
 	check("OnCalc", "\\07\\e");
 	check("OnRegex", "abc-def");
 	check("OnRegexSub", "abc#def");
+	check("OnUnicodeEscape", "\xe7\x9b\xb8\xe4\xba\xb2\xe6\xa8\xa1\xf0\x9f\x98\x80");
+	check("OnUnicodeEscapeKeep", "?unicode!escape[0x41]?unicode!escape[0xD83D]?unicode!escape[zz]");
 
 	/* multi-instance entries: two more instances of the same ghost, next to the one loaded above.
 	   Satori prints digits in full width: \xef\xbc\x91 is "1" and \xef\xbc\x92 is "2" */

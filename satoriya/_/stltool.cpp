@@ -2,6 +2,7 @@
 #include	<sstream>
 #include	<locale.h>
 #include	<cassert>
+#include	<cstring>
 #include	"charset.h"
 
 //////////DEBUG/////////////////////////
@@ -215,6 +216,11 @@ void	lines_to_strvec(std::vector<std::string>& i, strvec& o, CharactorSet cs) {
 	o.reserve(o.size() + i.size());
 	for ( std::vector<std::string>::const_iterator it=i.begin() ; it!=i.end() ; ++it ) {
 		o.push_back(MBtoW(*it, cs));
+		// ACP版の頃に書かれた ?unicode!escape[0x....] を元の文字に戻す。
+		// '?' は Shift_JIS の2バイト目にならないので、バイト列のまま有無を調べられる。
+		if ( strstr(it->c_str(), UNICODE_ESCAPE_HEAD) != NULL ) {
+			o.back() = DecodeUnicodeEscape(o.back());
+		}
 	}
 }
 
